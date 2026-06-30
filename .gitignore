@@ -1,0 +1,22 @@
+# --- Python & Virtual Environment ---
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# --- Environment Variables & Secrets (CRITICAL) ---
+.env
+firebase_creds.json
+
+# --- Prefect & Local State ---
+.prefect/
+.prefectignore
+
+# --- OS & Editor Files ---
+.DS_Store
+.vscode/
+.idea/
+
+# --- Docker ---
+# Agar tum build artifacts ko ignore karna chahte ho
+*.log
