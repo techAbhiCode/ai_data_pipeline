@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ai-etl-pipeline
+spec:
+  template:
+    spec:
+      containers:
+      - name: etl-container
+        image: techabhicode/ai_data_pipeline:latest
+        env:
+        - name: COHERE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cohere-api-key
+              key: COHERE_KEY
+        # --- YE DO LINES ADD KARO ---
+        - name: PREFECT_SERVER_ANALYTICS_ENABLED
+          value: "false"
+        - name: PREFECT_API_SERVICES_TELEMETRY_ENABLED
+          value: "false"
+        # ----------------------------
+      restartPolicy: OnFailure
+  backoffLimit: 2
