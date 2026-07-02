@@ -6,13 +6,24 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.vector import Vector
 from google.cloud.firestore_v1.base_vector_query import DistanceMeasure
+from fastapi.middleware.cors import CORSMiddleware
+from datetime import datetime, timedelta
 
 # 1. App and the AI Setup
 app = FastAPI(title="AI RAG Search Layer", description="Vector Search for Firestore")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"], # Production mein sirf frontend URL dena
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 co = cohere.Client(os.getenv("COHERE_API_KEY")) # API key take from the environment 
 
-# 2. Firebase Connection (Creds file)
-cred_path = "../firebase_creds.json"
+if os.path.exists("/app/firebase_creds.json"):
+    cred_path = "/app/firebase_creds.json" # Docker container ke liye
+else:
+    cred_path = "../firebase_creds.json"   # Tumhare local laptop/WSL ke liye
+    
 if not firebase_admin._apps:
     cred = credentials.Certificate(cred_path)
     firebase_admin.initialize_app(cred)
@@ -40,10 +51,11 @@ async def search_database(request: SearchQuery):
 
         # Step B: Find the nearest match in the firestoree
         # Note: Replace 'ai_documents' with your actual Firestore collection name
-        collection_ref = db.collection("ai_documents") 
+        yesterday = datetime.now() - timedelta(hours=24)
+        collection_ref = db.collection("ai_data_lake") 
         
-        vector_query = collection_ref.find_nearest(
-            vector_field="embedding", # Place the name for you vector
+        vector_query = collection_ref.where("processed_at", ">", yesterday).find_nearest(
+            vector_field="embedding",
             query_vector=Vector(query_vector),
             distance_measure=DistanceMeasure.COSINE,
             limit=request.limit,

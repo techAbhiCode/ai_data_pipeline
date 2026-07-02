@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ai-etl-pipeline
+spec:
+  template:
+    spec:
+      containers:
+      - name: etl-container
+        image: techabhicode/ai_data_pipeline:latest
+        imagePullPolicy: Always
+        env:
+        - name: COHERE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: cohere-api-key
+              key: COHERE_KEY
+        - name: PREFECT_SERVER_ANALYTICS_ENABLED
+          value: "false"
+        - name: PREFECT_API_SERVICES_TELEMETRY_ENABLED
+          value: "false"
+        
+        # --- YAHAN HUM FILE INJECT KAR RAHE HAIN ---
+        volumeMounts:
+        - name: firebase-creds-volume
+          mountPath: /app/firebase_creds.json
+          subPath: firebase_creds.json
+          readOnly: true
+          
+      # --- YAHAN HUM SECRET DECLARE KAR RAHE HAIN ---
+      volumes:
+      - name: firebase-creds-volume
+        secret:
+          secretName: firebase-key-secret
+          
+      restartPolicy: OnFailure
+  backoffLimit: 2

@@ -1,24 +1,38 @@
 apiVersion: batch/v1
-kind: Job
+kind: CronJob
 metadata:
-  name: ai-etl-pipeline
+  name: ai-etl-cronjob
 spec:
-  template:
+  schedule: "0 * * * *" # Har ghante ka scheduling
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
     spec:
-      containers:
-      - name: etl-container
-        image: techabhicode/ai_data_pipeline:latest
-        env:
-        - name: COHERE_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: cohere-api-key
-              key: COHERE_KEY
-        # --- YE DO LINES ADD KARO ---
-        - name: PREFECT_SERVER_ANALYTICS_ENABLED
-          value: "false"
-        - name: PREFECT_API_SERVICES_TELEMETRY_ENABLED
-          value: "false"
-        # ----------------------------
-      restartPolicy: OnFailure
-  backoffLimit: 2
+      template:
+        spec:
+          containers:
+          - name: etl-container
+            image: techabhicode/ai_data_pipeline:latest
+            imagePullPolicy: Always
+            env:
+            - name: COHERE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: cohere-api-key
+                  key: COHERE_KEY
+            - name: PREFECT_API_URL
+              value: ""
+            - name: PREFECT_SERVER_ANALYTICS_ENABLED
+              value: "false"
+            - name: PREFECT_API_SERVICES_TELEMETRY_ENABLED
+              value: "false"
+            volumeMounts:
+            - name: firebase-creds-volume
+              mountPath: /app/firebase_creds.json
+              subPath: firebase_creds.json
+              readOnly: true
+          volumes:
+          - name: firebase-creds-volume
+            secret:
+              secretName: firebase-key-secret
+          restartPolicy: OnFailure

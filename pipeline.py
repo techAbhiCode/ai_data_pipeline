@@ -4,6 +4,8 @@ import requests
 import cohere
 import firebase_admin
 from firebase_admin import credentials, firestore
+# 1. YAHAN NAYA IMPORT ADD KIYA HAI:
+from google.cloud.firestore_v1.vector import Vector 
 from prefect import flow, task
 
 load_dotenv()  # Load environment variables from .env file
@@ -13,7 +15,6 @@ COHERE_API_KEY = os.getenv("COHERE_API_KEY")
 co = cohere.Client(COHERE_API_KEY)
 
 # firebase setup
-
 if not firebase_admin._apps:
     cred = credentials.Certificate("firebase_creds.json")
     firebase_admin.initialize_app(cred)
@@ -50,7 +51,6 @@ def generate_embeddings(data):
     return data
 
 # LOAD TASKS : Cloud database storage
-
 @task
 def load_to_cloud(processed_data):
     print("Loading AI-processed data into CLoud Firestore...")
@@ -60,7 +60,8 @@ def load_to_cloud(processed_data):
         doc_ref = collection_ref.document(item['id'])
         doc_ref.set({
             "title": item['title'],
-            "embedding_preview": item['embedding_vector'][:5],  # Store only the first 5 values
+            # 2. YAHAN SABSE BADA CHANGE HAI (Naam badla, [:5] hataya, aur Vector() lagaya):
+            "embedding": Vector(item['embedding_vector']), 
             "processed_at": firestore.SERVER_TIMESTAMP
         })
     
@@ -75,4 +76,9 @@ def run_pipeline():
     load_to_cloud(ai_data)
     
 if __name__ == "__main__":
+    import os
+    os.environ["PREFECT_API_URL"] = "" 
+    os.environ["PREFECT_API_SERVICES_TELEMETRY_ENABLED"] = "false"
+    
+    # Flow ko bina server ke run karo
     run_pipeline()
